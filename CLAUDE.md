@@ -6,6 +6,7 @@ The owner is new to coding.
 ## Rules
 1. Explain every change in plain English, and define new terms.
 2. Never put secret keys, passwords or tokens in code, and never commit them.
+   One exception: the demo passcode in `README.md` is public on purpose. Keep it there.
 3. Mobile-first: design for a phone screen first.
 4. AI card generation (Gemini) is approved. No accounts or database yet. Ask before adding them.
 5. Ask before adding a new library or making a big change.

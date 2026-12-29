@@ -5,11 +5,9 @@ A mobile-first study app: swipe up through full-screen cards, like a social feed
 ## Try it
 Live app: https://studyscroll.vercel.app
 
-Demo passcode: STUDY_SCROLL_$%56
+Demo passcode: `STUDY_SCROLL_$%56`
 
 Free demo with usage limits. Don't paste private information.
-
-**Live app:** https://studyscroll.vercel.app
 
 ## Features
 
@@ -98,8 +96,9 @@ npm run build
 - At most 8 cards per batch, and 20 generations per hour for everyone together.
 - 5 wrong passcodes from one address, or 50 from everyone, block card making for 15 minutes.
 - Those counts are kept in the server's memory, so they are weak: they reset when the server
-  restarts, and each running copy counts separately. A long, random passcode is the real
-  protection.
+  restarts, and each running copy counts separately.
+- The demo passcode is public on purpose, so it does not keep anyone out. Anyone who reads this
+  page can make cards and use up the shared hourly limit.
 - There are no automated tests.
 
 ## How I built it
