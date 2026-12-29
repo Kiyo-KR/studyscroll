@@ -3,7 +3,7 @@
 The one document that explains what StudyScroll is, how it works, and how to change it.
 Written for two readers: **me** (learning) and **an AI coding agent** (picking the project up cold).
 
-> **Snapshot:** December 29, 2026. Checked against the code on branch `claude/youthful-dirac-1h929s`.
+> **Snapshot:** December 29, 2026. Checked against the code on branch `main`.
 > `npm run lint` and `npm run build` passed. The live site and real Gemini calls were not tested.
 > **If this guide and the code disagree, the code is right.** Fix the guide.
 
@@ -49,7 +49,7 @@ Written for two readers: **me** (learning) and **an AI coding agent** (picking t
 |---|---|
 | Swipe feed with 10 sample cards | On `main`. Version 1 was confirmed working on the live site |
 | AI cards from notes and PDFs, batches, passcode | On `main` (pull request #2). Live site not checked in this update |
-| Study-card skill, fuller Gemini instructions, longer privacy notice, new README | On the branch above, **not yet merged** |
+| Study-card skill, fuller Gemini instructions, longer privacy notice, new README | On `main` (pull request #3) |
 | Reel mode, missed-question review | Planned (optional) |
 | Automated tests | None |
 
@@ -66,7 +66,8 @@ StudyScroll is a phone-first study app. You swipe up through full-screen cards, 
 - **Saved:** bookmark cards and view only those.
 - **Progress:** cards seen and quiz score. It remembers your place in each deck.
 
-Anyone can use the sample deck. Only someone with the passcode can generate cards.
+Anyone can use the sample deck. Generating cards needs the passcode. The demo passcode is printed
+in `README.md`, so anyone can generate cards with it.
 
 ---
 
@@ -310,7 +311,7 @@ This means:
 |---|---|---|
 | `GEMINI_API_KEY` | Key from Google AI Studio (named `STUDY_SCROLL` there) | Vercel (and `.env.local` if you run it on your Mac) |
 | `GEMINI_MODEL` | Which Gemini model to use | Vercel |
-| `APP_PASSCODE` | Password needed to generate cards | Vercel, and written down privately |
+| `APP_PASSCODE` | Password needed to generate cards | Vercel. The demo passcode is also in `README.md`, on purpose |
 
 **To change one:** Vercel → `studyscroll` → Settings → Environment Variables → edit → Save →
 **Redeploy** (Deployments → newest → ⋯ → Redeploy). Old deployments keep old values.
@@ -318,6 +319,8 @@ This means:
 **Rules**
 
 - Never put a value in code, GitHub, a chat or a screenshot. The repo is **public**.
+  **One exception:** the demo passcode in `README.md` is public on purpose. Keep it there.
+  This does not apply to `GEMINI_API_KEY`, which stays secret.
 - **If a secret leaks:** make a new one, replace it in Vercel, delete the old one, redeploy.
 - A "Secret" in Vercel can't be viewed after saving. You can only replace it.
 
@@ -352,7 +355,8 @@ Free models and limits change. Check AI Studio if generation starts failing.
 | Browser waits for server | 65 seconds | `GeneratePanel.tsx` |
 
 **Honest weakness:** the counters live in the server's memory. They reset when the server restarts,
-and each running copy counts separately. The real protection is a **long, random passcode**.
+and each running copy counts separately. The demo passcode is **public on purpose**, so it does
+not keep anyone out: anyone can make cards and use up the shared hourly limit.
 While a wrong-passcode limit is active, even the correct passcode is refused.
 
 ---
@@ -475,7 +479,7 @@ Ideas that need accounts, a database, a new library or a paid service: **decide 
 5. Made a free Gemini key and added three variables in Vercel.
 6. Claude Code built AI cards and PDF upload.
 7. A second Claude session reviewed it, and the first fixed what it found. Merged as pull request #2.
-8. Added this guide, then a study-card skill that shapes the Gemini instructions.
+8. Added this guide, then a study-card skill that shapes the Gemini instructions. Merged as pull request #3.
 
 **What I learned about agents:** give one clear task, read the plan, test the preview,
 get a second review, and never trust "done" without checking.
@@ -524,6 +528,7 @@ Test the preview link and look over the changes.
 - **Keep** it free: no paid services, no billing.
 - **Ask first** before adding a library, accounts, a database or a big change.
 - **Never** put secrets in code, commits or output. The API key is used only in `route.ts`.
+  The one exception is the demo passcode in `README.md`, which is public on purpose.
 - **Design** for a phone screen first. Keep the code simple.
 - **Protect** saved data: if you change the shape of anything in localStorage, keep old data readable.
 - **Verify** with `npm run lint` and `npm run build`, and say plainly what you could not test.
