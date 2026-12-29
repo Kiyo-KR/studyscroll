@@ -3,8 +3,8 @@
 The one document that explains what StudyScroll is, how it works, and how to change it.
 Written for two readers: **me** (learning) and **an AI coding agent** (picking the project up cold).
 
-> **Snapshot:** December 28, 2026. Written from the code on branch `claude/nifty-faraday-w47fzp`
-> (commit `e00f7f8`). The code was read, not run, while writing this.
+> **Snapshot:** December 29, 2026. Checked against the code on branch `claude/youthful-dirac-1h929s`.
+> `npm run lint` and `npm run build` passed. The live site and real Gemini calls were not tested.
 > **If this guide and the code disagree, the code is right.** Fix the guide.
 
 ## Contents
@@ -39,7 +39,7 @@ Written for two readers: **me** (learning) and **an AI coding agent** (picking t
 | Main branch (what the live site runs) | `main` |
 | Copy on my Mac | `~/Projects/studyscroll` |
 | Built with | Next.js 16.5.3, React 19.3.1, TypeScript, Tailwind CSS 4.3.3, pdfjs-dist |
-| AI model | Google Gemini, set by `GEMINI_MODEL` (chosen: `gemini-3.8-flash`) |
+| AI model | Google Gemini, set by `GEMINI_MODEL` (chosen: `gemini-3.5-flash-lite`) |
 | Hosting | Vercel, Hobby (free) plan |
 | Database / user accounts | None |
 
@@ -47,9 +47,9 @@ Written for two readers: **me** (learning) and **an AI coding agent** (picking t
 
 | Part | State |
 |---|---|
-| Swipe feed with 10 sample cards | On `main`, confirmed working on the live site |
-| AI cards from notes and PDFs, batches, passcode | On the branch above, **not yet merged** |
-| Study-card Claude skill | Planned |
+| Swipe feed with 10 sample cards | On `main`. Version 1 was confirmed working on the live site |
+| AI cards from notes and PDFs, batches, passcode | On `main` (pull request #2). Live site not checked in this update |
+| Study-card skill, fuller Gemini instructions, longer privacy notice, new README | On the branch above, **not yet merged** |
 | Reel mode, missed-question review | Planned (optional) |
 | Automated tests | None |
 
@@ -183,11 +183,17 @@ studyscroll/
 │       ├── pdfText.ts            Reads text out of a PDF
 │       ├── limits.ts             Size limits shared by browser and server
 │       └── rateLimit.ts          Counts wrong guesses and generations
+├── .claude/skills/study-cards/
+│   └── SKILL.md                  Rules for writing good study cards
 ├── .env.example                  Names of the secrets (no values)
+├── .gitignore                    Files Git must not save, such as .env.local
 ├── CLAUDE.md                     Rules for Claude
 ├── AGENTS.md                     Next.js warnings for AI agents
 ├── README.md                     Public introduction
+├── PROJECT_GUIDE.md              This guide
+├── LICENSE                       MIT: others may reuse the code
 ├── package.json                  Libraries used and commands
+├── package-lock.json             Exact library versions
 ├── next.config.ts                Next.js and Tailwind build settings
 ├── tsconfig.json                 TypeScript settings
 └── eslint.config.mjs             Code-checking rules
@@ -207,7 +213,7 @@ studyscroll/
 
 - Each card fills the feed. CSS **scroll snapping** makes it stop neatly on one card.
 - An **IntersectionObserver** (a browser feature) notices when a card is at least 60% visible.
-  That card is marked *seen* and remembered as your place.
+  That card is marked *seen* and remembered as your place (not while viewing **Saved**).
 - Only your **first** answer to a quiz counts.
 - **Reset** erases progress and bookmarks. It does **not** delete your AI cards.
 
@@ -240,6 +246,12 @@ sequenceDiagram
   where text inside a document tries to boss the AI around. It lowers the risk; it can't remove it.
 - Use only facts from the notes, in their language, in simple words.
 - Make up to 4 explanations and 4 quizzes, short enough for a phone.
+- One idea per card, no repeats, and fewer cards rather than padding.
+- Quizzes test understanding of what the Learn cards teach, with believable wrong options.
+
+These rules come from the **skill** (a file of instructions for Claude Code) in
+`.claude/skills/study-cards/SKILL.md`. Gemini never reads that file, so a rule changed there
+must also be changed in `INSTRUCTIONS`. They are requests: the code does not check card quality.
 
 **The server also sends a required shape** (`RESPONSE_SHAPE`), so Gemini answers in **JSON**
 (structured data) instead of free text.
@@ -264,20 +276,21 @@ You can hide a batch or delete it. Deleting also removes its bookmarks and progr
 
 ## 8. What gets saved, and where
 
-There is **no database**. Everything personal stays in your browser's `localStorage`.
+There is **no database**. Your cards and progress stay in your browser's `localStorage`.
+(Your notes are sent to Google when you generate.)
 
 | Key | Holds |
 |---|---|
 | `studyscroll-v1` | Bookmarks, seen cards, quiz answers, your place in each deck |
 | `studyscroll-ai-v1` | AI batches and their cards |
-| `studyscroll-ai-v1-damaged` | Backup copy, made only if saved cards can't be read |
+| `studyscroll-ai-v1-damaged` | Backup copy, made before replacing saved cards that can't all be read |
 
 This means:
 
 - Your phone and laptop **don't share** cards or progress.
 - Clearing browser data **deletes** them.
 - A preview link and the live site are different addresses, so each has its **own** storage.
-- The passcode is **never saved**.
+- The app **never saves** the passcode.
 
 **Card shapes** (from `cards.ts`):
 
@@ -295,7 +308,7 @@ This means:
 
 | Name | What it is | Where it lives |
 |---|---|---|
-| `GEMINI_API_KEY` | Key from Google AI Studio (named `STUDY_SCROLL` there) | Vercel only |
+| `GEMINI_API_KEY` | Key from Google AI Studio (named `STUDY_SCROLL` there) | Vercel (and `.env.local` if you run it on your Mac) |
 | `GEMINI_MODEL` | Which Gemini model to use | Vercel |
 | `APP_PASSCODE` | Password needed to generate cards | Vercel, and written down privately |
 
@@ -320,7 +333,7 @@ This means:
 | Claude | My existing subscription | Keep extra usage off |
 
 **Trade-off of the free tier:** Google may use what you send to improve its products.
-**Never upload private material** or files you aren't allowed to share.
+The Create screen says so. **Never upload private material** or files you aren't allowed to share.
 
 Free models and limits change. Check AI Studio if generation starts failing.
 
@@ -333,13 +346,14 @@ Free models and limits change. Check AI Studio if generation starts failing.
 | Notes length | 50 to 12,000 characters | `lib/limits.ts` |
 | PDF | 10 MB, first 50 pages | `lib/limits.ts` |
 | Cards per batch | 4 Learn + 4 Quiz | `lib/limits.ts` |
-| Generations per hour | 20 | `route.ts` |
+| Generations per hour (everyone together) | 20 | `route.ts` |
 | Wrong passcodes | 5 per address, 50 in total, per 15 minutes | `route.ts` |
 | Server waits for Gemini | 55 seconds | `route.ts` |
 | Browser waits for server | 65 seconds | `GeneratePanel.tsx` |
 
 **Honest weakness:** the counters live in the server's memory. They reset when the server restarts,
 and each running copy counts separately. The real protection is a **long, random passcode**.
+While a wrong-passcode limit is active, even the correct passcode is refused.
 
 ---
 
@@ -377,7 +391,7 @@ When done, run lint and build, show me the results, and update PROJECT_GUIDE.md.
 **To undo a merged change:** open that pull request on GitHub, click **Revert**, then merge the
 new pull request it creates.
 
-**To run it on the Mac (optional):** needs Node.js 22 or newer, then `npm install` and
+**To run it on the Mac (optional):** needs Node.js 22.13 or newer, then `npm install` and
 `npm run dev`, and open http://localhost:3000. AI cards also need a `.env.local` file
 (copy `.env.example`). Git ignores `.env.local`.
 
@@ -393,7 +407,7 @@ new pull request it creates.
 | How quizzes look and react | `components/QuizCard.tsx` |
 | The Create screen or its notice | `components/GeneratePanel.tsx` |
 | Sample cards | `data/cards.ts` (give each a unique `id`) |
-| What the AI is told to write | `INSTRUCTIONS` in `app/api/generate/route.ts` |
+| What the AI is told to write | `INSTRUCTIONS` in `app/api/generate/route.ts`, and the study-card skill |
 | A new card type | `data/cards.ts`, `validateCards.ts`, `route.ts`, `Feed.tsx`, a new component |
 | Size limits | `lib/limits.ts` |
 | AI model | `GEMINI_MODEL` in Vercel (no code change) |
@@ -414,9 +428,12 @@ background, padding all around. The main accent colours are `sky` (blue) and `am
 | "AI is not set up yet." | Key or model missing | Add both, redeploy |
 | "Gemini does not know that model." | Wrong `GEMINI_MODEL` | Copy the exact ID from AI Studio |
 | "Gemini refused the request." | Bad key or model | Check both |
-| "Gemini's usage limit is reached." | Free-tier cap | Wait, or try `gemini-3.5-flash-lite` |
+| "Gemini's usage limit is reached." | Free-tier cap | Wait a while, or check your limits in AI Studio |
 | "The hourly limit for making cards is reached." | The app's own cap | Wait |
 | "Gemini took too long." | Slow reply | Retry with shorter notes |
+| "Gemini's answer was cut off." | Reply too long | Use shorter notes |
+| "Gemini would not make cards from these notes." | Gemini blocked the text | Try different text |
+| "No usable cards came back." | Too little to study | Use notes with more facts |
 | "No text found. This PDF may be scanned pictures." | Image-only PDF | Paste the text |
 | "Some saved AI cards could not be read." | Damaged browser storage | A backup is kept; generate again |
 | Change isn't on the live site | Not merged, or build failed | Check the PR, then Vercel → Deployments |
@@ -457,7 +474,8 @@ Ideas that need accounts, a database, a new library or a paid service: **decide 
 4. Copied the repo to my Mac and made a first commit from Terminal.
 5. Made a free Gemini key and added three variables in Vercel.
 6. Claude Code built AI cards and PDF upload.
-7. A second Claude session reviewed it, and the first fixed what it found.
+7. A second Claude session reviewed it, and the first fixed what it found. Merged as pull request #2.
+8. Added this guide, then a study-card skill that shapes the Gemini instructions.
 
 **What I learned about agents:** give one clear task, read the plan, test the preview,
 get a second review, and never trust "done" without checking.

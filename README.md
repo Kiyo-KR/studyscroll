@@ -1,12 +1,37 @@
-# studyscroll
+# StudyScroll
 
-A mobile-first study app: swipe up through full-screen cards about operating systems.
-Cards are explanations or multiple-choice quizzes. You can bookmark cards, and your
-progress is saved in your browser.
+A mobile-first study app: swipe up through full-screen cards, like a social feed.
 
-## Run it on your computer
+**Live app:** https://studyscroll.vercel.app
 
-You need [Node.js](https://nodejs.org) 22 or newer.
+## Features
+
+- **Two card types:** *Learn* cards (title, short explanation, example) and *Quiz* cards
+  (four options, instant feedback).
+- **Sample deck:** 10 built-in cards about operating systems. No passcode needed.
+- **AI cards:** paste your notes or pick a PDF and get up to 8 cards, made by Google Gemini.
+  This needs the app's passcode.
+- **Batches:** each set of AI cards can be hidden or deleted.
+- **Saved:** bookmark cards and view only those.
+- **Progress:** cards seen, quiz score, and your place in each deck.
+
+## How it works
+
+1. The app runs in your browser. Bookmarks, progress and AI cards are saved there
+   (**localStorage**, a small storage space inside one browser). There are no accounts and
+   no database.
+2. A PDF is read inside your browser. The file is not uploaded; only its text is sent when you
+   generate.
+3. To make cards, the browser sends your notes and the passcode to the app's own server,
+   which asks Gemini. The secret Gemini key stays on the server.
+4. The server, and then the browser, drop badly formed cards.
+
+Built with Next.js, React, TypeScript, Tailwind CSS and pdfjs, and set up for hosting on Vercel.
+The [Project Guide](PROJECT_GUIDE.md) explains everything in detail.
+
+## Setup
+
+You need [Node.js](https://nodejs.org) 22.13 or newer.
 
 ```bash
 npm install
@@ -16,12 +41,12 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3000 in your browser.
+Then open http://localhost:3000 in your browser. The sample cards need nothing else.
 
-## Make your own cards with AI
+### Turn on AI cards
 
-The sample cards need no setup. To generate cards, the server needs three **environment
-variables** (settings kept outside the code). Copy the example file:
+The server needs three **environment variables** (settings kept outside the code).
+Copy the example file:
 
 ```bash
 cp .env.example .env.local
@@ -30,8 +55,8 @@ cp .env.example .env.local
 Open `.env.local` and fill in:
 
 - `GEMINI_API_KEY`: a key from [Google AI Studio](https://aistudio.google.com/apikey).
-- `GEMINI_MODEL`: the name of a Gemini model your key can use (AI Studio lists them).
-- `APP_PASSCODE`: a long password you make up. People need it to generate cards.
+- `GEMINI_MODEL`: the ID of a Gemini model your key can use, such as `gemini-3.5-flash-lite`.
+- `APP_PASSCODE`: a long, random password you make up. People need it to generate cards.
 
 Git ignores `.env.local`, so it is not uploaded. Stop `npm run dev` (Ctrl+C) and start it
 again after editing it. If you put the app online, set the same three variables in your
@@ -39,27 +64,12 @@ hosting service's settings.
 
 Then tap **+ Create**, paste notes or pick a PDF, type the passcode and tap **Generate cards**.
 
-Good to know:
-
-- Your notes are sent to Google. Check Google's terms and don't paste private information.
-- AI cards can be wrong. Check them against your notes.
-- Cards are saved only in the browser you made them in. Clearing site data deletes them.
-- Guessing is slowed down: 5 wrong passcodes from one address (or 50 from everyone) block
-  further tries for 15 minutes, which can also block you. Card making stops at 20 per hour.
-- Those limits are kept in the server's memory, so they are weaker online: hosts such as
-  Vercel restart the server and may run several copies, each counting separately. Use a long
-  random passcode, set a spending limit with Google, and consider a rate limit rule in your
-  host's firewall settings.
-- A PDF is added after anything you already typed.
-- Limits: 12,000 characters, PDFs up to 10 MB and 50 pages, up to 8 cards per batch.
-- Scanned PDFs (pictures of pages) have no text to read.
-
-## Change the cards
+### Change the sample cards
 
 Edit `src/data/cards.ts`. Give every card a different `id`. For a quiz,
 `correctIndex` is the position of the right answer, counting from 0.
 
-## Check for mistakes
+### Check for mistakes
 
 ```bash
 npm run lint
@@ -69,5 +79,27 @@ npm run lint
 npm run build
 ```
 
+## Limitations
 
-TEST 123
+- Your notes are sent to Google. On Gemini's free tier, Google may use that text to improve its
+  products, so don't include private information.
+- AI cards can be wrong. Check them against your notes.
+- Cards and progress stay in one browser on one device. Clearing site data deletes them.
+- Notes must be 50 to 12,000 characters. PDFs are limited to 10 MB, and only the first 50 pages
+  are read.
+- Scanned PDFs (pictures of pages) and password-protected PDFs don't work.
+- At most 8 cards per batch, and 20 generations per hour for everyone together.
+- 5 wrong passcodes from one address, or 50 from everyone, block card making for 15 minutes.
+- Those counts are kept in the server's memory, so they are weak: they reset when the server
+  restarts, and each running copy counts separately. A long, random passcode is the real
+  protection.
+- There are no automated tests.
+
+## How I built it
+
+I built StudyScroll with AI agents. Claude Code wrote the code, and a second Claude session
+reviewed it. I am new to coding.
+
+## License
+
+[MIT](LICENSE)
