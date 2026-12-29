@@ -137,8 +137,9 @@ export default function GeneratePanel({ hidden, onClose, onCreated }: Props) {
         </button>
       </div>
       <p className="mb-4 text-sm text-slate-400">
-        Your notes are sent to Google’s Gemini AI. Don’t include private information. AI cards can be
-        wrong, so check them.
+        Your notes are sent to Google’s Gemini AI. On the free tier, Google may use that text to
+        improve its products. Don’t include private information. AI cards can be wrong, so check
+        them.
       </p>
 
       <form onSubmit={generate} className="space-y-4">
