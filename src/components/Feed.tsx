@@ -103,8 +103,10 @@ export default function Feed() {
           className="block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-white/10 [&::-moz-progress-bar]:bg-sky-400 [&::-webkit-progress-bar]:bg-white/10 [&::-webkit-progress-value]:bg-sky-400"
         />
         <p className="text-xs text-slate-400">
-          Seen {seenCount} of {cards.length} · Quiz score {correctCount} of{" "}
-          {answeredQuizzes.length} answered
+          Seen {seenCount} of {cards.length} ·{" "}
+          {answeredQuizzes.length === 0
+            ? "No quizzes answered yet"
+            : `Quiz score: ${correctCount} of ${answeredQuizzes.length} correct`}
         </p>
       </header>
 
