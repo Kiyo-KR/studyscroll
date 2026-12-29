@@ -6,7 +6,14 @@ import ExplanationCard from "@/components/ExplanationCard";
 import GeneratePanel from "@/components/GeneratePanel";
 import QuizCard from "@/components/QuizCard";
 import { cards as sampleCards, type Card } from "@/data/cards";
-import { addBatch, deleteBatch, setBatchEnabled, useAiBatches, type Batch } from "@/lib/useAiBatches";
+import {
+  addBatch,
+  deleteBatch,
+  setBatchEnabled,
+  useAiBatches,
+  useDamagedBatches,
+  type Batch,
+} from "@/lib/useAiBatches";
 import {
   answerQuiz,
   removeCards,
@@ -19,6 +26,7 @@ import {
 export default function Feed() {
   const study = useStudyState();
   const batches = useAiBatches();
+  const damaged = useDamagedBatches();
   const [deck, setDeck] = useState<"sample" | "mine">("sample");
   const [panel, setPanel] = useState<"create" | "batches" | null>(null);
   const [notice, setNotice] = useState("");
@@ -105,9 +113,12 @@ export default function Feed() {
 
   function remove(batch: Batch) {
     if (!window.confirm(`Delete “${batch.name}” and its ${batch.cards.length} cards?`)) return;
-    const saved = deleteBatch(batch.id);
+    if (!deleteBatch(batch.id)) {
+      setNotice("Your browser could not delete that batch, so nothing was changed.");
+      return;
+    }
     removeCards(batch.cards.map((card) => card.id));
-    setNotice(saved ? "" : "Your browser could not save that change.");
+    setNotice("");
   }
 
   return (
@@ -166,7 +177,13 @@ export default function Feed() {
               </button>
             </div>
           </div>
-          {notice && (
+          {damaged && (
+          <p role="alert" className="rounded-xl bg-amber-500/20 p-2 text-sm">
+            Some saved AI cards could not be read. The old data will be backed up before anything
+            replaces it.
+          </p>
+        )}
+        {notice && (
             <p role="alert" className="rounded-xl bg-red-500/20 p-2 text-sm">
               {notice}
             </p>
@@ -243,6 +260,7 @@ export default function Feed() {
       {panel === "batches" && (
         <BatchList
           batches={batches}
+          notice={notice}
           onToggle={toggle}
           onDelete={remove}
           onClose={() => setPanel(null)}

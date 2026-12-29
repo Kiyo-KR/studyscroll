@@ -44,8 +44,13 @@ Good to know:
 - Your notes are sent to Google. Check Google's terms and don't paste private information.
 - AI cards can be wrong. Check them against your notes.
 - Cards are saved only in the browser you made them in. Clearing site data deletes them.
-- There is no limit on passcode guesses or on how often someone with the passcode can
-  generate, so use a long passcode and share it carefully.
+- Guessing is slowed down: 5 wrong passcodes from one address (or 50 from everyone) block
+  further tries for 15 minutes, which can also block you. Card making stops at 20 per hour.
+- Those limits are kept in the server's memory, so they are weaker online: hosts such as
+  Vercel restart the server and may run several copies, each counting separately. Use a long
+  random passcode, set a spending limit with Google, and consider a rate limit rule in your
+  host's firewall settings.
+- A PDF is added after anything you already typed.
 - Limits: 12,000 characters, PDFs up to 10 MB and 50 pages, up to 8 cards per batch.
 - Scanned PDFs (pictures of pages) have no text to read.
 

@@ -2,12 +2,13 @@ import type { Batch } from "@/lib/useAiBatches";
 
 type Props = {
   batches: Batch[];
+  notice: string; // a problem to show, or ""
   onToggle: (batch: Batch) => void;
   onDelete: (batch: Batch) => void;
   onClose: () => void;
 };
 
-export default function BatchList({ batches, onToggle, onDelete, onClose }: Props) {
+export default function BatchList({ batches, notice, onToggle, onDelete, onClose }: Props) {
   return (
     <section
       aria-label="Your batches"
@@ -22,6 +23,12 @@ export default function BatchList({ batches, onToggle, onDelete, onClose }: Prop
       <p className="mb-4 text-sm text-slate-400">
         Turn a batch off to hide it from My cards, or delete it for good.
       </p>
+
+      {notice && (
+        <p role="alert" className="mb-3 rounded-xl bg-red-500/20 p-3">
+          {notice}
+        </p>
+      )}
 
       {batches.length === 0 && <p>No batches yet. Tap “Close”, then “Create”.</p>}
       <ul className="space-y-3">

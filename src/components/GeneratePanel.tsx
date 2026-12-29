@@ -10,20 +10,35 @@ type Props = {
   onCreated: (name: string, cards: Card[]) => void;
 };
 
+const REQUEST_TIMEOUT_MS = 65_000;
+
 // Sends the notes to our own server and returns checked cards.
 async function requestCards(notes: string, passcode: string) {
+  // Give up eventually, so a bad connection cannot leave you waiting forever.
+  // (The server gives up on Gemini first, after 55 seconds.)
+  const giveUp = new AbortController();
+  const timer = setTimeout(() => giveUp.abort(), REQUEST_TIMEOUT_MS);
   let response: Response;
+  let data: unknown;
   try {
     response = await fetch("/api/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ notes, passcode }),
+      signal: giveUp.signal,
     });
+    data = await response.json().catch(() => null);
+    if (giveUp.signal.aborted) throw new Error("timed out");
   } catch {
-    throw new Error("Could not reach the server. Check your connection and try again.");
+    throw new Error(
+      giveUp.signal.aborted
+        ? "This took too long. Your notes are still here. Check your connection and try again."
+        : "Could not reach the server. Check your connection and try again.",
+    );
+  } finally {
+    clearTimeout(timer);
   }
 
-  const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const message = isObject(data) && typeof data.error === "string" ? data.error : null;
     throw new Error(message ?? "Something went wrong on the server. Please try again.");
@@ -39,7 +54,7 @@ async function requestCards(notes: string, passcode: string) {
 export default function GeneratePanel({ hidden, onClose, onCreated }: Props) {
   const [notes, setNotes] = useState("");
   const [passcode, setPasscode] = useState(""); // deliberately never saved
-  const [pdfName, setPdfName] = useState("");
+  const [pdf, setPdf] = useState({ name: "", text: "" }); // the last PDF added
   const [info, setInfo] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<"" | "pdf" | "cards">("");
@@ -56,13 +71,21 @@ export default function GeneratePanel({ hidden, onClose, onCreated }: Props) {
     setInfo("");
     try {
       const result = await readPdfText(file);
-      setNotes(result.text);
-      setPdfName(file.name);
-      setInfo(
-        result.trimmed
-          ? `Only the first part was used (limit: ${MAX_NOTES_CHARS.toLocaleString()} characters, ${MAX_PDF_PAGES} pages). You can edit it below.`
-          : "PDF text added below. You can edit it.",
-      );
+      // Add the PDF after anything already typed, never in place of it.
+      const typed = notes.trim();
+      const before = typed ? `${typed}\n\n` : "";
+      const added = result.text.slice(0, Math.max(0, MAX_NOTES_CHARS - before.length));
+      if (!added) {
+        setError("Your notes are already at the limit. Shorten them to add a PDF.");
+      } else {
+        setNotes(before + added);
+        setPdf({ name: file.name, text: added });
+        setInfo(
+          result.trimmed || added.length < result.text.length
+            ? `Only the first part of the PDF was added (limit: ${MAX_NOTES_CHARS.toLocaleString()} characters, ${MAX_PDF_PAGES} pages). You can edit it below.`
+            : "PDF text added below. You can edit it.",
+        );
+      }
     } catch (problem) {
       setError(problem instanceof PdfError ? problem.message : "Could not read that PDF.");
     }
@@ -82,9 +105,13 @@ export default function GeneratePanel({ hidden, onClose, onCreated }: Props) {
     setBusy("cards");
     try {
       const cards = await requestCards(notes, passcode);
-      const name = pdfName || notes.trim().replace(/\s+/g, " ").slice(0, 40);
+      // Use the PDF's name only if its text is still in the notes.
+      const fromPdf =
+        pdf.text !== "" &&
+        (notes.includes(pdf.text.slice(0, 60)) || notes.includes(pdf.text.slice(-60)));
+      const name = fromPdf ? pdf.name : notes.trim().replace(/\s+/g, " ").slice(0, 40);
       setNotes("");
-      setPdfName("");
+      setPdf({ name: "", text: "" });
       onCreated(name, cards);
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "Something went wrong.");

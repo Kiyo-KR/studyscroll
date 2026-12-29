@@ -12,6 +12,7 @@ const STORAGE_KEY = "studyscroll-v1";
 const emptyState: StudyState = { bookmarks: [], seen: [], answers: {}, currentId: "", myCurrentId: "" };
 
 let state: StudyState | null = null;
+let unsaved = false; // true if the browser refused the last save
 const listeners = new Set<() => void>();
 
 function load(): StudyState {
@@ -40,21 +41,33 @@ function getServerSnapshot() {
   return null;
 }
 
+// The browser sends this when a different tab saves something.
+function onOtherTab(event: StorageEvent) {
+  if (unsaved || (event.key !== STORAGE_KEY && event.key !== null)) return;
+  state = load();
+  listeners.forEach((listener) => listener());
+}
+
 function subscribe(listener: () => void) {
+  if (listeners.size === 0) window.addEventListener("storage", onOtherTab);
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
+    if (listeners.size === 0) window.removeEventListener("storage", onOtherTab);
   };
 }
 
 function update(change: (old: StudyState) => StudyState) {
-  const old = getSnapshot();
+  // Start from what is saved now, so another tab's changes are not overwritten.
+  const old = unsaved ? getSnapshot() : load();
   const next = change(old);
   if (next === old) return;
   state = next;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    unsaved = false;
   } catch {
+    unsaved = true;
     // Saving failed (for example, storage is full). The app still works.
   }
   listeners.forEach((listener) => listener());
