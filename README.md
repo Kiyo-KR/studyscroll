@@ -2,6 +2,13 @@
 
 A mobile-first study app: swipe up through full-screen cards, like a social feed.
 
+## Try it
+Live app: https://studyscroll.vercel.app
+
+Demo passcode: STUDY_SCROLL_$%56
+
+Free demo with usage limits. Don't paste private information.
+
 **Live app:** https://studyscroll.vercel.app
 
 ## Features
