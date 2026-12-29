@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "StudyScroll",
-  description: "Swipe through study cards about operating systems.",
+  description: "Swipe through study cards, or make your own from your notes with AI.",
 };
 
 export const viewport: Viewport = {
