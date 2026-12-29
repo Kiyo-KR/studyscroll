@@ -98,7 +98,7 @@ npm run build
 ## How I built it
 
 I built StudyScroll with AI agents. Claude Code wrote the code, and a second Claude session
-reviewed it. I am new to coding.
+reviewed it.
 
 ## License
 
