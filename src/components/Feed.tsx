@@ -133,7 +133,7 @@ export default function Feed() {
               </button>
             </div>
           </div>
-          <div className="flex items-center justify-between gap-2 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 text-sm">
             <div className="flex rounded-full bg-white/10 p-1">
               {(["sample", "mine"] as const).map((name) => (
                 <button
@@ -141,7 +141,7 @@ export default function Feed() {
                   type="button"
                   aria-pressed={deck === name}
                   onClick={() => setDeck(name)}
-                  className={`min-h-11 whitespace-nowrap rounded-full px-3 ${
+                  className={`min-h-11 whitespace-nowrap rounded-full px-2.5 ${
                     deck === name ? "bg-sky-400 font-semibold text-slate-900" : ""
                   }`}
                 >
@@ -149,18 +149,18 @@ export default function Feed() {
                 </button>
               ))}
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-1.5">
               <button
                 type="button"
                 onClick={() => setPanel("batches")}
-                className="min-h-11 whitespace-nowrap rounded-full border border-white/30 px-3"
+                className="min-h-11 whitespace-nowrap rounded-full border border-white/30 px-2.5"
               >
                 Batches
               </button>
               <button
                 type="button"
                 onClick={() => setPanel("create")}
-                className="min-h-11 whitespace-nowrap rounded-full border border-sky-400 px-3 font-semibold text-sky-300"
+                className="min-h-11 whitespace-nowrap rounded-full border border-sky-400 px-2.5 font-semibold text-sky-300"
               >
                 + Create
               </button>
